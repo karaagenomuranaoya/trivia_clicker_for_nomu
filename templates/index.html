@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>雑学クリッカー | Trivia Clicker</title>
+    <meta name="description" content="タップで世界を広げよう。雑学仙人のクリックゲーム。">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @keyframes click-pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(0.92);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .click-active {
+            animation: click-pulse 0.1s ease-out;
+        }
+
+        body {
+            min-height: 100vh;
+            background-color: #f8fafc;
+        }
+
+        #trivia-content::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        #trivia-content::-webkit-scrollbar-thumb {
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body class="font-sans text-slate-900 selection:bg-blue-100">
+    <div id="app" class="max-w-md mx-auto p-4 flex flex-col min-h-screen">
+        <header class="text-center py-4">
+            <div class="inline-flex flex-col items-center group">
+                <h1 class="text-2xl font-black text-slate-800 flex items-center gap-2">
+                    <i data-lucide="zap" class="text-yellow-500 fill-yellow-500 w-6 h-6"></i> 雑学クリッカー
+                </h1>
+                <p class="mt-1 text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em]">Trivia Clicker</p>
+            </div>
+            <p class="mt-4 text-slate-600 text-[11px] leading-relaxed">
+                タップを繰り返すと雑学仙人から雑学が聞けるだけのゲーム。<br>ブースト機能もあります。暇つぶしにぜひ。
+            </p>
+        </header>
+
+        <div class="space-y-2 mb-4">
+            <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 text-center">
+                <div id="counter" class="text-4xl font-black text-blue-600">0</div>
+                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Total Points</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div
+                    class="bg-white px-3 py-2 rounded-xl border border-slate-100 flex justify-between items-center text-[11px]">
+                    <span class="text-slate-400">タップ威力</span>
+                    <span id="tap-power" class="font-bold">1</span>
+                </div>
+                <div
+                    class="bg-white px-3 py-2 rounded-xl border border-slate-100 flex justify-between items-center text-[11px]">
+                    <span class="text-slate-400">自動</span>
+                    <span id="auto-speed" class="font-bold text-blue-500">停止中</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-center py-2">
+            <button id="click-btn"
+                class="w-32 h-32 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-xl shadow-blue-100 flex items-center justify-center transition-all active:scale-90 outline-none text-xl font-black">TAP</button>
+        </div>
+
+        <div class="flex flex-col gap-2 mt-4">
+            <button id="upgrade-btn" onclick="buyUpgrade()" disabled
+                class="bg-white hover:bg-slate-50 text-slate-800 font-bold py-3 px-4 border border-slate-200 rounded-xl flex items-center justify-between text-xs transition-all disabled:opacity-50">
+                <span id="upgrade-desc" class="truncate mr-2">読み込み中...</span>
+                <span id="upgrade-cost" class="bg-slate-100 px-2 py-0.5 rounded-md text-[10px] flex-shrink-0">0
+                    pt</span>
+            </button>
+            <button id="trivia-btn" onclick="fetchTrivia()" disabled
+                class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-between text-xs transition-all shadow-md shadow-emerald-50 disabled:opacity-50">
+                <span>AI雑学を解放</span>
+                <span id="trivia-cost" class="bg-emerald-400 px-2 py-0.5 rounded-md text-[10px]">100 pt</span>
+            </button>
+        </div>
+
+        <div id="trivia-box"
+            class="mt-4 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-40">
+            <div class="bg-slate-50 border-b border-slate-100 px-4 py-2 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="lightbulb" size="14" class="text-emerald-500"></i>
+                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-tight">雑学仙人の部屋</span>
+                </div>
+                <span id="trivia-count-display"
+                    class="text-[9px] font-bold text-slate-400 bg-slate-200 px-2 py-0.5 rounded-full">知った雑学の数: 0</span>
+            </div>
+            <div id="trivia-content" class="p-4 text-slate-600 leading-relaxed text-xs overflow-y-auto">タップで世界を広げよう
+            </div>
+        </div>
+
+        <footer class="mt-16 border-t border-slate-200 pt-8 pb-4 text-slate-500 text-[10px] leading-relaxed">
+            <div class="flex flex-col items-center mb-8">
+                <div class="group flex flex-col items-center transition-transform hover:-translate-y-1">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-7 h-7 bg-slate-800 rounded-lg flex items-center justify-center shadow-sm">
+                            <i data-lucide="zap" class="text-yellow-500 w-4 h-4"></i>
+                        </div>
+                        <div class="text-left text-slate-800">
+                            <span class="block font-bold text-xs tracking-tighter">NomuGames</span>
+                            <span class="block text-slate-400 text-[9px]">Minimal Gaming Project.</span>
+                        </div>
+                    </div>
+                    <p class="text-center max-w-[240px] opacity-70 text-[9px]">
+                        「遊びを、もっとシンプルに」<br>NomuGamesは、NomuToolsの精神を受け継いだ、<br>思考を加速させるミニマルゲーム・プロジェクトです。
+                    </p>
+                </div>
+            </div>
+            <div class="text-center mt-4 mb-8">
+                <button onclick="resetGame()"
+                    class="text-[9px] text-red-400 hover:text-red-600 transition-colors font-bold uppercase tracking-widest opacity-50 hover:opacity-100">[
+                    Reset Game ]</button>
+            </div>
+            <div class="text-center opacity-30 tracking-widest uppercase font-light">&copy; 2025 NomuGames</div>
+        </footer>
+    </div>
+
+    <script>
+        let points = 0;
+        let upgradeLevel = 0;
+        let tapPower = 1;
+        let autoLevel = 0;
+        let autoInterval = 0;
+        let autoTimerId = null;
+        let triviaCount = 0;
+        let currentTriviaCost = 100;
+        const SAVE_KEY = "nomugames_trivia_clicker_v1";
+
+        const counterEl = document.getElementById('counter');
+        const tapPowerEl = document.getElementById('tap-power');
+        const autoSpeedEl = document.getElementById('auto-speed');
+        const upgradeBtn = document.getElementById('upgrade-btn');
+        const upgradeDescEl = document.getElementById('upgrade-desc');
+        const upgradeCostEl = document.getElementById('upgrade-cost');
+        const triviaBtn = document.getElementById('trivia-btn');
+        const triviaCostEl = document.getElementById('trivia-cost');
+        const triviaContentEl = document.getElementById('trivia-content');
+        const triviaCountDisplay = document.getElementById('trivia-count-display');
+        const clickBtn = document.getElementById('click-btn');
+
+        function saveGame() {
+            const data = { points, upgradeLevel, autoLevel, triviaCount, currentTriviaCost, tapPower, autoInterval };
+            localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        }
+
+        function loadGame() {
+            const savedData = localStorage.getItem(SAVE_KEY);
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                points = data.points || 0;
+                upgradeLevel = data.upgradeLevel || 0;
+                autoLevel = data.autoLevel || 0;
+                triviaCount = data.triviaCount || 0;
+                currentTriviaCost = data.currentTriviaCost || 100;
+                tapPower = data.tapPower || 1;
+                autoInterval = data.autoInterval || 0;
+                if (autoLevel > 0) startAutoClicker(autoInterval);
+            }
+        }
+
+        function resetGame() {
+            if (confirm("ゲームの進行状況を完全にリセットしますか？")) {
+                localStorage.removeItem(SAVE_KEY);
+                location.reload();
+            }
+        }
+
+        function startAutoClicker(ms) {
+            if (autoTimerId) clearInterval(autoTimerId);
+            autoTimerId = setInterval(() => { points += 1; updateUI(); saveGame(); }, ms);
+        }
+
+        function updateUI() {
+            counterEl.innerText = Math.floor(points);
+            tapPowerEl.innerText = tapPower;
+            autoSpeedEl.innerText = autoInterval > 0 ? `${(autoInterval / 1000).toFixed(1)}s` : "停止中";
+            triviaCountDisplay.innerText = `知った雑学の数: ${triviaCount}`;
+            const next = getNextUpgrade();
+            upgradeDescEl.innerText = next.description;
+            upgradeCostEl.innerText = `${next.cost} pt`;
+            upgradeBtn.disabled = points < next.cost;
+            triviaCostEl.innerText = `${currentTriviaCost} pt`;
+            triviaBtn.disabled = points < currentTriviaCost;
+        }
+
+        function getNextUpgrade() {
+            const nextTotalLevel = upgradeLevel + 1;
+            const cost = Math.floor(100 * Math.pow(1.45, nextTotalLevel - 1));
+            let description, type;
+            if (nextTotalLevel % 2 !== 0) {
+                type = "AUTO";
+                const nextAL = autoLevel + 1;
+                let sec = nextAL <= 10 ? 11 - nextAL : Math.max(0.1, 1 - (nextAL - 10) * 0.1);
+                description = `自動化 v${nextAL} (${sec.toFixed(1)}s)`;
+            } else {
+                type = "TAP";
+                const nextPower = 1 + (nextTotalLevel / 2);
+                description = `タップ強化 x${nextPower}`;
+            }
+            return { cost, description, type };
+        }
+
+        function handleTap() {
+            points += tapPower;
+            clickBtn.classList.remove('click-active');
+            void clickBtn.offsetWidth;
+            clickBtn.classList.add('click-active');
+            updateUI();
+            saveGame();
+        }
+
+        function buyUpgrade() {
+            const next = getNextUpgrade();
+            if (points >= next.cost) {
+                points -= next.cost;
+                upgradeLevel++;
+                if (next.type === "AUTO") {
+                    autoLevel++;
+                    let sec = autoLevel <= 10 ? 11 - autoLevel : Math.max(0.1, 1 - (autoLevel - 10) * 0.1);
+                    autoInterval = sec * 1000;
+                    startAutoClicker(autoInterval);
+                } else {
+                    tapPower = 1 + (upgradeLevel / 2);
+                }
+                updateUI();
+                saveGame();
+            }
+        }
+
+        async function fetchTrivia() {
+            if (points < currentTriviaCost) return;
+            points -= currentTriviaCost;
+            triviaCount++;
+            currentTriviaCost = Math.floor(100 * Math.pow(1.5, triviaCount));
+            updateUI();
+            saveGame();
+            triviaContentEl.innerText = "しばらくお待ちください。";
+            try {
+                // Flask側のAPIを叩く
+                const response = await fetch('/api/trivia', { method: 'POST' });
+                const data = await response.json();
+                if (data.fact) {
+                    triviaContentEl.innerText = data.fact;
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (e) {
+                triviaContentEl.innerText = "情報取得に失敗しました。";
+            }
+        }
+
+        window.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); handleTap(); } });
+        clickBtn.addEventListener('click', handleTap);
+        loadGame();
+        lucide.createIcons();
+        updateUI();
+    </script>
+</body>
+
+</html>
